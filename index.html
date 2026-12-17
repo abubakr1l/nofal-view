@@ -66,8 +66,9 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { n = Math.round((Number(n) || 0) * 100) / 100; return n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
-  function when(ts) {
+  function when(ts, dateOnly) {
     var d = new Date(ts);
+    if (dateOnly) return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
     return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) + ' • ' + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
   }
   function msg(t) { app.innerHTML = '<div class="card msg">' + t + '</div>'; }
@@ -94,7 +95,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
     tx.slice(0, shown).forEach(function (t) {
       var g = t.type === 'give';
       h += '<div class="tx"><div class="ic ' + t.type + '">' + (g ? '↑' : '↓') + '</div>' +
-        '<div class="mid"><div class="note">' + esc(t.note || (g ? 'خدمة' : 'دفعة')) + '</div><div class="when">' + esc(when(t.at)) + '</div></div>' +
+        '<div class="mid"><div class="note">' + esc(t.note || (g ? 'خدمة' : 'دفعة')) + '</div><div class="when">' + esc(when(t.at, t.d)) + '</div></div>' +
         '<div class="end"><div class="a ' + t.type + '">' + num(t.amount) + '</div><div class="run">' + (g ? 'عليك' : 'دفعت') + ' • الرصيد ' + num(Math.abs(t._run)) + '</div></div></div>';
     });
     if (tx.length > shown) h += '<button class="btn more" id="more">عرض أقدم (' + (tx.length - shown) + ')</button>';
