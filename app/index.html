@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f8b82" />
+<title>NOFAL STORE</title>
+<link rel="stylesheet" href="style.css" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="NOFAL STORE" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+</head>
+<body>
+  <header class="top">
+    <img src="logo.png" alt="" />
+    <div class="grow"><b id="shopName">NOFAL STORE</b><span id="who"></span></div>
+    <button class="ibtn hidden" id="menuBtn" aria-label="القايمة">⋮</button>
+  </header>
+
+  <main id="main">
+    <section id="login" class="view">
+      <div class="card login">
+        <h1>أهلاً بيك 👋</h1>
+        <p class="mut">ادخل برقم موبايلك والباسورد اللي المحل بعتهولك</p>
+        <label>رقم الموبايل</label>
+        <input id="lPhone" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="username" />
+        <label>الباسورد</label>
+        <input id="lPass" type="password" dir="ltr" autocomplete="current-password" />
+        <button class="btn pri" id="lGo">دخول</button>
+        <div id="lErr" class="err"></div>
+        <p class="mut small">نسيت الباسورد؟ كلم المحل يعملك باسورد جديد.</p>
+      </div>
+    </section>
+
+    <section id="account" class="view hidden"></section>
+    <section id="request" class="view hidden"></section>
+    <section id="chat" class="view hidden"></section>
+  </main>
+
+  <nav class="tabs hidden" id="tabs">
+    <button data-v="account" class="on"><span>💳</span>حسابي</button>
+    <button data-v="request"><span>🧾</span>طلب خدمة</button>
+    <button data-v="chat"><span>💬</span>رسايل<i id="badge"></i></button>
+  </nav>
+
+  <div id="sheet" class="sheet hidden"><div class="sheet-in"><button class="x" id="sheetX">✕</button><div id="sheetBody"></div></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="vendor/firebase-app-compat.js"></script>
+  <script src="vendor/firebase-auth-compat.js"></script>
+  <script src="vendor/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="push-config.js"></script>
+  <script src="services.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
