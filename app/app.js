@@ -14,7 +14,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = { user: null, client: null, data: null, msgs: [], view: 'account', shown: 60, unsubs: [] };
   var I = function (n, sz) { return window.icon ? window.icon(n, sz || 20) : ''; };
-  var VERSION = '1.2';
+  var VERSION = '1.3';
 
   // ---------- الإعدادات المحلية (المظهر، حجم الخط، إخفاء الرصيد) ----------
   var PREF = { theme: 'auto', font: 'm', hideBal: false };
