@@ -81,7 +81,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
     var cur = d.currency || 'جنيه';
     var bal = Number(d.balance) || 0;
     // من ناحية العميل: سالب = عليه للمحل، موجب = ليه عند المحل
-    var lbl = bal < 0 ? 'عليك' : bal > 0 ? 'ليك' : 'حسابك متصفّي ✓';
+    var lbl = bal < 0 ? 'مستحق عليك' : bal > 0 ? 'رصيد لك' : 'الحساب مسدَّد';
     var h = '<div class="card bal"><div class="who">' + esc(d.name || '') + (d.partial ? ' • معاملات محددة' : '') + '</div>' +
       '<div class="amt">' + num(Math.abs(bal)) + ' <small style="font-size:16px">' + esc(cur) + '</small></div><br>' +
       '<span class="lbl">' + lbl + '</span>' +
@@ -92,27 +92,27 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
     tx.forEach(function (t) { run += (t.type === 'give' ? -1 : 1) * t.amount; t._run = run; });
     tx.reverse();
     h += '<h2>المعاملات (' + tx.length + ')</h2><div class="card">';
-    if (!tx.length) h += '<div class="empty">مفيش معاملات لسه</div>';
+    if (!tx.length) h += '<div class="empty">لا توجد معاملات بعد</div>';
     tx.slice(0, shown).forEach(function (t) {
       var g = t.type === 'give';
       h += '<div class="tx"><div class="ic ' + t.type + '">' + (g ? '↑' : '↓') + '</div>' +
         '<div class="mid"><div class="note">' + esc(t.note || (g ? 'خدمة' : 'دفعة')) + '</div>' + (t.d === 2 ? '' : '<div class="when">' + esc(when(t.at, t.d)) + '</div>') + '</div>' +
-        '<div class="end"><div class="a ' + t.type + '">' + num(t.amount) + '</div><div class="run">' + (g ? 'عليك' : 'دفعت') + ' • الرصيد ' + num(Math.abs(t._run)) + '</div></div></div>';
+        '<div class="end"><div class="a ' + t.type + '">' + num(t.amount) + '</div><div class="run">' + (g ? 'مستحق' : 'مدفوع') + ' • الرصيد ' + num(Math.abs(t._run)) + '</div></div></div>';
     });
-    if (tx.length > shown) h += '<button class="btn more" id="more">عرض أقدم (' + (tx.length - shown) + ')</button>';
+    if (tx.length > shown) h += '<button class="btn more" id="more">عرض المعاملات الأقدم (' + (tx.length - shown) + ')</button>';
     h += '</div>';
-    if (d.archivedCount) h += '<div class="foot">فيه ' + d.archivedCount + ' معاملة قديمة متقفلة مش ظاهرة هنا</div>';
+    if (d.archivedCount) h += '<div class="foot">توجد ' + d.archivedCount + ' معاملة قديمة مؤرشفة غير معروضة هنا</div>';
     var ph = (d.shop && d.shop.phones || '').split(/[-–,،\s]+/).filter(function (x) { return /\d{6,}/.test(x); });
     h += '<div class="foot">' + (d.shop && d.shop.sub ? esc(d.shop.sub) + '<br>' : '') +
       ph.map(function (p) { return '<a href="tel:' + esc(p) + '" dir="ltr">' + esc(p) + '</a>'; }).join(' • ') +
-      '<br><button class="btn" id="ref">🔄 تحديث</button></div>';
+      '<br><button class="btn" id="ref">تحديث</button></div>';
     app.innerHTML = h;
     var m = document.getElementById('more'); if (m) m.onclick = function () { shown += 100; render(last); };
     document.getElementById('ref').onclick = load;
   }
 
   function load() {
-    if (!token || token.length < 16) return msg('اللينك ناقص أو غلط.<br>اطلب اللينك تاني من المحل.');
+    if (!token || token.length < 16) return msg('الرابط غير مكتمل أو غير صحيح.<br>اطلب الرابط مجددًا من البائع.');
     var url = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/shares/' + token + '?key=' + KEY;
     fetch(url, { cache: 'no-store' }).then(function (r) {
       if (r.status === 404) throw { gone: true };
@@ -123,8 +123,8 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
       if (!raw) throw { gone: true };
       render(JSON.parse(raw));
     }).catch(function (e) {
-      if (e && e.gone) return msg('اللينك ده اتقفل أو مبقاش شغال.<br>اطلب لينك جديد من المحل.');
-      if (!last) msg('مش قادرين نفتح الحساب دلوقتي.<br>اتأكد من النت وجرّب تاني.<br><button class="btn" onclick="location.reload()">جرّب تاني</button>');
+      if (e && e.gone) return msg('تم إيقاف هذا الرابط أو لم يعد صالحًا.<br>اطلب رابطًا جديدًا من البائع.');
+      if (!last) msg('تعذّر فتح الحساب حاليًا.<br>تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.<br><button class="btn" onclick="location.reload()">إعادة المحاولة</button>');
     });
   }
   load();
