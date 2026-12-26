@@ -46,6 +46,10 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
 .foot a{color:var(--acc);text-decoration:none;font-weight:700}
 .btn{display:inline-block;border:0;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 16px;font:700 13px Cairo,sans-serif;cursor:pointer;margin-top:6px}
 .more{display:block;width:100%;margin-top:8px;background:transparent;color:var(--acc)}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:99px;margin-inline-start:4px}
+.st.paid{background:rgba(31,157,85,.14);color:var(--grn)}.st.unpaid{background:rgba(214,69,69,.12);color:var(--red)}.st.partial{background:rgba(230,150,30,.16);color:#b8730a}
+.tot{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-weight:700}.tot:last-child{border-bottom:0}
+.pin{width:100%;font:700 20px Cairo,sans-serif;text-align:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);letter-spacing:6px}
 .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:40px auto;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 </style>
@@ -88,15 +92,18 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
       '<div class="upd">آخر تحديث: ' + esc(when(d.at || Date.now())) + '</div></div>';
     var tx = (d.txns || []).slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
     // الرصيد بعد كل معاملة
-    var run = bal - tx.reduce(function (s, t) { return s + (t.type === 'give' ? -1 : 1) * t.amount; }, 0);
-    tx.forEach(function (t) { run += (t.type === 'give' ? -1 : 1) * t.amount; t._run = run; });
+    // المعاملة المدفوعة ماتأثرش على الرصيد (ef = المبلغ المؤثر)
+    var efOf = function (t) { return t.ef != null ? Number(t.ef) : t.amount; };
+    var run = bal - tx.reduce(function (s, t) { return s + (t.type === 'give' ? -1 : 1) * efOf(t); }, 0);
+    tx.forEach(function (t) { run += (t.type === 'give' ? -1 : 1) * efOf(t); t._run = run; });
+    var STL = { paid: 'مدفوعة', unpaid: 'غير مدفوعة', partial: 'مدفوعة جزئيًا' };
     tx.reverse();
     h += '<h2>المعاملات (' + tx.length + ')</h2><div class="card">';
     if (!tx.length) h += '<div class="empty">لا توجد معاملات بعد</div>';
     tx.slice(0, shown).forEach(function (t) {
       var g = t.type === 'give';
       h += '<div class="tx"><div class="ic ' + t.type + '">' + (g ? '↑' : '↓') + '</div>' +
-        '<div class="mid"><div class="note">' + esc(t.note || (g ? 'خدمة' : 'دفعة')) + '</div>' + (t.d === 2 ? '' : '<div class="when">' + esc(when(t.at, t.d)) + '</div>') + '</div>' +
+        '<div class="mid"><div class="note">' + esc(t.note || (g ? 'خدمة' : 'دفعة')) + (t.p ? '<span class="st ' + esc(t.p) + '">' + STL[t.p] + (t.p === 'partial' ? ' ' + num(t.pa) : '') + '</span>' : '') + '</div>' + (t.d === 2 ? '' : '<div class="when">' + esc(when(t.at, t.d)) + '</div>') + '</div>' +
         '<div class="end"><div class="a ' + t.type + '">' + num(t.amount) + '</div><div class="run">' + (g ? 'مستحق' : 'مدفوع') + ' • الرصيد ' + num(Math.abs(t._run)) + '</div></div></div>';
     });
     if (tx.length > shown) h += '<button class="btn more" id="more">عرض المعاملات الأقدم (' + (tx.length - shown) + ')</button>';
@@ -111,24 +118,78 @@ h2{font-size:15px;margin:18px 4px 8px;color:var(--mut);font-weight:700}
     document.getElementById('ref').onclick = load;
   }
 
+  // رابط سجلات عام (يوميات/إيداعات/مسحوبات/محافظ/مجموعات محددة)
+  function renderRecords(d) {
+    last = d;
+    var sh = d.shop;
+    document.getElementById('shop').textContent = sh ? sh.name || '' : '';
+    document.getElementById('sub').textContent = d.title || '';
+    var top = document.querySelector('.top img'); if (!sh) top.style.display = 'none';
+    document.title = d.title || 'سجلات';
+    var cur = d.currency || 'جنيه', h = '';
+    if ((d.totals || []).length) {
+      h += '<div class="card">';
+      d.totals.forEach(function (t) { var v = Number(t[1]) || 0; h += '<div class="tot"><span>' + esc(t[0]) + '</span><span style="color:' + (v < 0 ? 'var(--red)' : 'var(--grn)') + '"><span dir="ltr">' + num(v) + '</span> ' + esc(cur) + '</span></div>'; });
+      h += '</div>';
+    }
+    var rows = (d.rows || []).slice().reverse();
+    var WST = { open: 'مفتوحة', frozen: 'مجمّدة', settled: 'مسوّاة' };
+    h += '<h2>السجلات (' + rows.length + ')</h2><div class="card">';
+    rows.slice(0, shown).forEach(function (t) {
+      var cls = t.sign === '-' ? 'give' : t.sign === '+' ? 'take' : '';
+      h += '<div class="tx"><div class="mid"><div class="note">' + esc(t.title) + (t.st && WST[t.st] ? '<span class="st">' + WST[t.st] + '</span>' : '') + (t.st && STL0[t.st] ? '<span class="st ' + t.st + '">' + STL0[t.st] + '</span>' : '') + '</div>' +
+        (t.sub ? '<div class="when">' + esc(t.sub) + '</div>' : '') + (t.d === 2 ? '' : '<div class="when">' + esc(when(t.at, t.d)) + '</div>') + '</div>' +
+        '<div class="end"><div class="a ' + cls + '">' + (t.sign || '') + num(t.amt) + '</div>' + (t.extra ? '<div class="run">مكسب ' + num(t.extra) + '</div>' : '') + '</div></div>';
+    });
+    if (!rows.length) h += '<div class="empty">لا توجد سجلات</div>';
+    if (rows.length > shown) h += '<button class="btn more" id="more">عرض الأقدم (' + (rows.length - shown) + ')</button>';
+    h += '</div><div class="foot">آخر تحديث: ' + esc(when(d.at || Date.now())) + '<br>هذه الصفحة للمشاهدة فقط</div>';
+    app.innerHTML = h;
+    var m = document.getElementById('more'); if (m) m.onclick = function () { shown += 100; renderRecords(last); };
+  }
+  var STL0 = { paid: 'مدفوعة', unpaid: 'غير مدفوعة', partial: 'مدفوعة جزئيًا' };
+  function b64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  // رابط محمي: الرمز بيفك التشفير هنا على الجهاز، ومش بيتبعت لأي مكان
+  function askPin(f) {
+    app.innerHTML = '<div class="card msg"><b>هذا الرابط محمي برمز</b><br><input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" dir="ltr"><br><button class="btn" id="go" style="background:var(--acc);color:#fff">فتح</button><div id="er" style="color:var(--red);font-size:13px;margin-top:6px"></div></div>';
+    var go = function () {
+      var pin = document.getElementById('pin').value;
+      if (!pin) return;
+      var enc = new TextEncoder();
+      crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(f.salt.stringValue), iterations: Number(f.it && f.it.integerValue || 150000), hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      }).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(f.iv.stringValue) }, key, b64(f.enc.stringValue)); })
+        .then(function (buf) { unlocked = JSON.parse(new TextDecoder().decode(buf)); show(unlocked); })
+        .catch(function () { document.getElementById('er').textContent = 'الرمز غير صحيح'; });
+    };
+    document.getElementById('go').onclick = go;
+    document.getElementById('pin').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+  var unlocked = null;
+  function show(d) { if (d && d.kind === 'records') renderRecords(d); else render(d); }
+
   function load() {
     if (!token || token.length < 16) return msg('الرابط غير مكتمل أو غير صحيح.<br>اطلب الرابط مجددًا من البائع.');
     var url = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/shares/' + token + '?key=' + KEY;
     fetch(url, { cache: 'no-store' }).then(function (r) {
-      if (r.status === 404) throw { gone: true };
+      if (r.status === 404 || r.status === 403) throw { gone: true };
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (doc) {
-      var raw = doc.fields && doc.fields.data && doc.fields.data.stringValue;
+      var f = doc.fields || {};
+      var exp = Number(f.exp && (f.exp.integerValue || f.exp.doubleValue) || 0);
+      if (exp && exp < Date.now()) throw { gone: true };
+      if (f.enc) { if (unlocked) return; return askPin(f); }
+      var raw = f.data && f.data.stringValue;
       if (!raw) throw { gone: true };
-      render(JSON.parse(raw));
+      show(JSON.parse(raw));
     }).catch(function (e) {
-      if (e && e.gone) return msg('تم إيقاف هذا الرابط أو لم يعد صالحًا.<br>اطلب رابطًا جديدًا من البائع.');
+      if (e && e.gone) return msg('تم إيقاف هذا الرابط أو انتهت صلاحيته.<br>اطلب رابطًا جديدًا.');
       if (!last) msg('تعذّر فتح الحساب حاليًا.<br>تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.<br><button class="btn" onclick="location.reload()">إعادة المحاولة</button>');
     });
   }
   load();
-  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  setInterval(function () { if (!document.hidden && !unlocked) load(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();
 </script>
